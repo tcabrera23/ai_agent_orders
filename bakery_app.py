@@ -178,52 +178,85 @@ for message in st.session_state.messages:
         st.markdown(message["content"])
 
 # Función para procesar y mostrar respuesta
-def handle_agent_response(user_input):
+def handle_agent_response(user_input, render_ui=True):
+    """
+    Procesa la respuesta del agente.
+    Args:
+        user_input: El texto del usuario
+        render_ui: Si True, renderiza en la UI (para chat input). Si False, solo actualiza el estado (para audio).
+    """
     # Agregar al historial de conversación de LangChain
     st.session_state.conversation_history.append({
         "role": "user",
         "content": user_input
     })
     
-    with st.chat_message("assistant"):
-        with st.spinner("Pensando..."):
-            try:
-                # Invocar agente
-                # Usamos invoke simple. Para tracking detallado, langchain suele guardar en response_metadata
-                result = st.session_state.agent.invoke({
-                    "messages": st.session_state.conversation_history
-                })
-                
-                # Actualizar historial
-                st.session_state.conversation_history = result['messages']
-                
-                # Obtener la última respuesta
-                if 'messages' in result:
-                    final_message = result['messages'][-1]
-                    agent_output = final_message.content
-                    
-                    # Mostrar respuesta
-                    st.markdown(agent_output)
-                    
-                    # Agregar a mensajes de UI
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": agent_output
+    try:
+        if render_ui:
+            # Modo normal: renderizar en tiempo real
+            with st.chat_message("assistant"):
+                with st.spinner("Pensando..."):
+                    result = st.session_state.agent.invoke({
+                        "messages": st.session_state.conversation_history
                     })
                     
-                    # Intentar extraer Token Usage (Depende del proveedor/modelo)
-                    if hasattr(final_message, 'response_metadata'):
-                        usage = final_message.response_metadata.get('token_usage')
-                        if usage:
-                            # Log discreto en la UI (expander o status pequeño abajo)
-                            with st.expander("📊 Tokens Usage (Debug)", expanded=False):
-                                st.json(usage)
-                                if 'total_tokens' in usage:
-                                    st.caption(f"Total Tokens: {usage['total_tokens']}")
+                    # Actualizar historial
+                    st.session_state.conversation_history = result['messages']
+                    
+                    # Obtener la última respuesta
+                    if 'messages' in result:
+                        final_message = result['messages'][-1]
+                        agent_output = final_message.content
+                        
+                        # Mostrar respuesta
+                        st.markdown(agent_output)
+                        
+                        # Agregar a mensajes de UI
+                        st.session_state.messages.append({
+                            "role": "assistant",
+                            "content": agent_output
+                        })
+                        
+                        # Intentar extraer Token Usage (Depende del proveedor/modelo)
+                        if hasattr(final_message, 'response_metadata'):
+                            usage = final_message.response_metadata.get('token_usage')
+                            if usage:
+                                # Log discreto en la UI (expander o status pequeño abajo)
+                                with st.expander("📊 Tokens Usage (Debug)", expanded=False):
+                                    st.json(usage)
+                                    if 'total_tokens' in usage:
+                                        st.caption(f"Total Tokens: {usage['total_tokens']}")
+        else:
+            # Modo audio: solo actualizar estado, sin renderizar
+            result = st.session_state.agent.invoke({
+                "messages": st.session_state.conversation_history
+            })
+            
+            # Actualizar historial
+            st.session_state.conversation_history = result['messages']
+            
+            # Obtener la última respuesta y agregarla al estado
+            if 'messages' in result:
+                final_message = result['messages'][-1]
+                agent_output = final_message.content
+                
+                # Solo agregar a mensajes de UI, NO renderizar
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": agent_output
+                })
 
-            except Exception as e:
-                error_msg = f"Error: {str(e)}"
-                st.error(error_msg)
+    except Exception as e:
+        error_msg = f"❌ Error del agente: {str(e)}\n\nPor favor, intenta reformular tu pregunta o usa el chat de texto."
+        print(f"DEBUG - Error completo: {e}")  # Para debugging en consola
+        if render_ui:
+            st.error(error_msg)
+        else:
+            # En modo audio, guardar error para mostrarlo después del rerun
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": error_msg
+            })
 
 # Audio input section - Intentando replicar estilo "botón" a la derecha o izquierda
 # Streamlit nativo no permite poner botones DENTRO del chat_input.
@@ -238,26 +271,52 @@ with c_mic:
     audio_val = st.audio_input("🎙️", label_visibility="collapsed")
 
 if audio_val:
-    with st.spinner("Procesando audio..."):
-        temp_audio_path = f"temp_audio_{datetime.now().timestamp()}.wav"
-        try:
-            with open(temp_audio_path, "wb") as f:
-                f.write(audio_val.read())
-            
-            transcription = process_audio_to_text(temp_audio_path)
-            
-            if transcription:
-                st.toast(f"🎤 Dijiste: {transcription}", icon="✅")
-                handle_agent_response(transcription)
-            else:
-                st.toast("No se pudo transcribir o saldo insuficiente.", icon="⚠️")
-            
-            if os.path.exists(temp_audio_path):
-                os.remove(temp_audio_path)
-        except Exception as e:
-            st.toast(f"Error: {e}", icon="❌")
-            if os.path.exists(temp_audio_path):
-                os.remove(temp_audio_path)
+    # Evitar reprocesar el mismo audio usando un hash del contenido
+    if 'last_audio_hash' not in st.session_state:
+        st.session_state.last_audio_hash = None
+        
+    # Leer bytes del audio para obtener hash
+    audio_bytes = audio_val.getvalue()
+    audio_hash = hash(audio_bytes)
+    
+    if audio_hash != st.session_state.last_audio_hash:
+        st.session_state.last_audio_hash = audio_hash
+        
+        with st.spinner("Procesando audio..."):
+            # Crear nombre único para el archivo temporal usando timestamp y hash
+            temp_audio_path = f"temp_audio_{datetime.now().timestamp()}_{audio_hash}.wav"
+            try:
+                # Guardar audio temporal
+                with open(temp_audio_path, "wb") as f:
+                    f.write(audio_bytes)
+                
+                # Transcribir audio (el agente recibe el texto ya transcribido)
+                transcription = process_audio_to_text(temp_audio_path)
+                
+                # Limpiar archivo temporal inmediatamente después de transcribir
+                if os.path.exists(temp_audio_path):
+                    os.remove(temp_audio_path)
+                
+                if transcription:
+                    # Agregar mensaje del usuario al historial de UI
+                    st.session_state.messages.append({"role": "user", "content": transcription})
+                    
+                    # Procesar respuesta del agente (sin renderizar, solo actualizar estado)
+                    handle_agent_response(transcription, render_ui=False)
+                    
+                    # Mostrar toast confirmando transcripción
+                    st.toast(f"🎤 Dijiste: {transcription}", icon="✅")
+                    
+                    # Forzar actualización de la UI para mostrar todo correctamente
+                    st.rerun()
+                else:
+                    st.toast("No se pudo transcribir o saldo insuficiente.", icon="⚠️")
+                
+            except Exception as e:
+                st.toast(f"Error: {e}", icon="❌")
+                # Asegurar limpieza en caso de error
+                if os.path.exists(temp_audio_path):
+                    os.remove(temp_audio_path)
 
 # Chat input
 if prompt := st.chat_input("Pregunta lo que quieras..."):

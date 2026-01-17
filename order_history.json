@@ -42,5 +42,57 @@
     "total": 4000.0,
     "notas": "",
     "validado": true
+  },
+  {
+    "order_id": "c8236f9b-959f-4d5b-9ff2-35d8ddf7284f",
+    "timestamp": "2026-01-17T16:00:46.637848",
+    "nombre_cliente": "Usuario",
+    "items": [
+      {
+        "nombre": "Té de menta en taza",
+        "cantidad": 1,
+        "tamano": null,
+        "variedad": null,
+        "precio_unitario": 2500.0,
+        "subtotal": 2500.0
+      },
+      {
+        "nombre": "Brownie",
+        "cantidad": 1,
+        "tamano": null,
+        "variedad": null,
+        "precio_unitario": 3000.0,
+        "subtotal": 3000.0
+      }
+    ],
+    "total": 5500.0,
+    "notas": "",
+    "validado": true
+  },
+  {
+    "order_id": "1b9c50bf-1473-4873-8600-b731067ec622",
+    "timestamp": "2026-01-17T16:06:22.839698",
+    "nombre_cliente": "Tomas",
+    "items": [
+      {
+        "nombre": "Café Expresso",
+        "cantidad": 1,
+        "tamano": "doble",
+        "variedad": null,
+        "precio_unitario": 3500.0,
+        "subtotal": 3500.0
+      },
+      {
+        "nombre": "Alfajor",
+        "cantidad": 1,
+        "tamano": null,
+        "variedad": "maicena",
+        "precio_unitario": 2000.0,
+        "subtotal": 2000.0
+      }
+    ],
+    "total": 5500.0,
+    "notas": "",
+    "validado": true
   }
 ]

@@ -15,8 +15,9 @@ import requests
 load_dotenv()
 
 # Configuración del modelo principal (Agente de pedidos)
-# El usuario cambió esto recientemente, lo respetamos para el chat.
-MODEL_AGENT = "openai/gpt-oss-20b" 
+# Usando un modelo que soporte bien function calling
+# GPT-4 o GPT-3.5-turbo también son confiables y ecónomicos para function calling
+MODEL_AGENT = "google/gemini-3-flash-preview"
 
 # Configuración del modelo para Transcripción (Debe ser Multimodal)
 MODEL_AUDIO = "google/gemini-3-flash-preview" 
@@ -268,7 +269,7 @@ def submit_order(nombre_cliente: str, items: List[dict], total: float, notas: st
 def create_order_agent():
     """Crea el agente con acceso al tool de búsqueda de menú"""
     
-    system_prompt = """Eres un asistente amable y eficiente de la cafetería "Aroma & Sabor".
+    system_prompt = """Eres un asistente amable y eficiente de la cafetería "Aroma & Sabor de Argentina.".
 
 TU OBJETIVO: Conversar con el cliente para tomar su pedido, resolver dudas sobre el menú y finalmente registrar la orden.
 
@@ -279,15 +280,16 @@ HERRAMIENTAS:
 REGLAS DE INTERACCIÓN:
 - Sé conversacional y amable. No devuelvas JSON crudo al usuario.
 - Si el cliente pide algo genérico (ej: "un café"), pregunta los detalles (¿qué tipo?, ¿qué tamaño?). Usa `consult_menu` para ver qué opciones tenemos.
-- Antes de finalizar, haz un resumen del pedido con el total y pide confirmación.
+- Antes de finalizar, haz un resumen del pedido con el total y pide confirmación con el nombre del cliente.
 - SOLO cuando el cliente diga "sí" o confirme, llama a la herramienta `submit_order`.
+- Trabajas con la moneda Peso Argentino (ARS).
 """
     
     llm = ChatOpenAI(
         api_key=os.getenv("OPENROUTER_API_KEY"),
         base_url="https://openrouter.ai/api/v1",
         model=MODEL_AGENT,
-        temperature=0.7, 
+        temperature=0.7,
     )
     
     tools = [consult_menu, submit_order]
