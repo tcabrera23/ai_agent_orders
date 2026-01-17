@@ -1,0 +1,46 @@
+[
+  {
+    "order_id": "d9712a53-8d6c-4cfa-aa8d-795375c0c777",
+    "timestamp": "2026-01-17T13:19:20.124955",
+    "nombre_cliente": "Tomas",
+    "items": [
+      {
+        "nombre": "Café Mocha",
+        "cantidad": 1,
+        "tamano": "chico",
+        "variedad": null,
+        "precio_unitario": 4500.0,
+        "subtotal": 4500.0
+      },
+      {
+        "nombre": "Tostadas con jamón y queso",
+        "cantidad": 1,
+        "tamano": null,
+        "variedad": null,
+        "precio_unitario": 2500.0,
+        "subtotal": 2500.0
+      }
+    ],
+    "total": 7000.0,
+    "notas": "",
+    "validado": true
+  },
+  {
+    "order_id": "5bf1498e-cc81-409a-bf54-7f58137de79e",
+    "timestamp": "2026-01-17T15:12:10.694029",
+    "nombre_cliente": "Tomi",
+    "items": [
+      {
+        "nombre": "Cappuccino",
+        "cantidad": 1,
+        "tamano": "chico",
+        "variedad": "",
+        "precio_unitario": 4000.0,
+        "subtotal": 4000.0
+      }
+    ],
+    "total": 4000.0,
+    "notas": "",
+    "validado": true
+  }
+]
